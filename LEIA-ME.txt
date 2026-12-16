@@ -1,0 +1,11 @@
+RN VIAGENS - pacote PWA inicial
+
+Conteudo:
+- index.html: tela do cliente RN VIAGENS já existente
+- manifest.webmanifest: identificação e configuração instalável
+- sw.js: cache básico da interface; recursos Supabase continuam exigindo internet
+- icons/: ícones do aplicativo
+
+Próximo passo: publicar o conteúdo desta pasta em um endereço HTTPS. Depois validar no PWABuilder e gerar o pacote Android.
+
+Atenção: este pacote contém somente a tela do CLIENTE. O painel administrativo não deve ser incluído no aplicativo público. Não inclua senhas nem chaves secretas/service_role do Supabase.

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0646A5">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<title>RN VIAGENS | Encontre sua próxima viagem</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--blue:#0646A5;--blue-dark:#0b3475;--yellow:#FFD429;--bg:#f4f7fb;--ink:#172b4d;--muted:#667085;--line:#e5eaf1;--white:#fff;--green:#16794b;--red:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:10px;padding:13px 18px;font-weight:700}
+button:disabled{opacity:.55;cursor:not-allowed}
+.primary{background:var(--blue);color:white}.yellow{background:var(--yellow);color:#18345e}.light{background:#eaf1fb;color:var(--blue)}.outline{background:white;border:1px solid var(--line);color:var(--ink)}
+header{background:white;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.header-inner{max-width:1160px;margin:auto;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.logo{font-size:25px;font-weight:900;color:var(--blue);letter-spacing:-.7px}.logo span{color:#c69d00}
+.header-actions{display:flex;align-items:center;gap:10px}.user-label{font-size:13px;color:var(--muted);max-width:180px;overflow:hidden;text-overflow:ellipsis}
+main{max-width:1160px;margin:auto;padding:25px 20px 60px}
+.hero{background:var(--blue);color:white;border-radius:20px;padding:35px;display:grid;grid-template-columns:1.5fr 1fr;gap:20px;align-items:center;overflow:hidden}
+.hero h1{font-size:clamp(27px,4vw,42px);line-height:1.08;margin:0 0 12px}.hero p{color:#e2ecff;line-height:1.55;margin:0;max-width:600px}
+.hero-tag{display:inline-block;background:var(--yellow);color:#17315a;padding:7px 11px;border-radius:30px;font-size:12px;font-weight:800;margin-bottom:13px}
+.hero-art{font-size:90px;text-align:center}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:15px;margin:30px 0 15px}.section-head h2{margin:0;font-size:25px}.muted{color:var(--muted);font-size:14px}
+.trip-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.trip-card{background:white;border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:0 4px 18px #10264b08;display:flex;flex-direction:column}
+.trip-card img{width:100%;height:185px;object-fit:cover;background:#e8edf5}
+.trip-card .no-photo{height:185px;background:#e8eff9;display:grid;place-items:center;font-size:50px}
+.trip-content{padding:16px;display:flex;flex-direction:column;flex:1}
+.category{font-size:11px;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:.4px}
+.trip-content h3{margin:8px 0 6px;font-size:19px}.trip-content p{font-size:13px;color:var(--muted);line-height:1.45;margin:0 0 13px}
+.trip-bottom{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.price{font-size:19px;font-weight:900;color:var(--blue)}.price small{font-size:11px;font-weight:400;color:var(--muted)}
+.empty,.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:22px}
+#authPanel{max-width:500px;margin:24px auto}
+.auth-tabs{display:flex;gap:8px;margin-bottom:15px}.auth-tabs button{flex:1}
+label{display:block;font-size:13px;font-weight:700;margin:13px 0 6px}
+input,select{width:100%;padding:12px;border:1px solid #d5dce7;border-radius:9px;background:white;color:var(--ink)}
+input:focus,select:focus{outline:2px solid #b9d2f4;border-color:var(--blue)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.notice{padding:12px 14px;border-radius:9px;margin:12px 0;font-size:14px;display:none;line-height:1.4}
+.notice.ok{display:block;background:#dcfce7;color:#166534}.notice.err{display:block;background:#fee2e2;color:#991b1b}.notice.info{display:block;background:#eaf1fb;color:#174078}
+.modal-backdrop{position:fixed;inset:0;background:#071b36a8;z-index:10;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-backdrop.show{display:flex}
+.modal{background:white;border-radius:17px;width:min(720px,100%);max-height:92vh;overflow:auto;padding:22px;position:relative}
+.modal-top{display:flex;justify-content:space-between;gap:15px;align-items:start}.modal h2{margin:0 0 5px}.close{background:#eef2f7;padding:8px 12px}
+.detail-image{width:100%;height:230px;object-fit:cover;border-radius:12px;margin:15px 0;background:#edf1f6}
+.detail-copy{white-space:pre-line;color:#475467;line-height:1.55;font-size:14px}
+.passenger-card{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0;background:#fbfcfe}
+.passenger-card h4{margin:0 0 5px;color:var(--blue)}
+.summary{background:#f1f6ff;border-radius:12px;padding:14px;margin:15px 0;display:flex;justify-content:space-between;gap:12px;align-items:center}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
+.hidden{display:none!important}
+@media(max-width:800px){.trip-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr}.hero-art{display:none}}
+@media(max-width:560px){main{padding:16px 13px 40px}.header-inner{padding:12px 13px}.logo{font-size:21px}.header-actions{gap:6px}.header-actions button{padding:10px}.user-label{display:none}.trip-grid{grid-template-columns:1fr}.trip-card img,.trip-card .no-photo{height:200px}.hero{padding:25px 20px}.form-grid{grid-template-columns:1fr}.section-head{align-items:start;flex-direction:column}.modal{padding:17px}.detail-image{height:180px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="logo">RN <span>VIAGENS</span></div>
+    <div class="header-actions">
+      <span id="userLabel" class="user-label"></span>
+      <button id="accountButton" class="light" onclick="openAuth()">Entrar / Criar conta</button>
+      <button id="logoutButton" class="outline hidden" onclick="logout()">Sair</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <span class="hero-tag">SUA PRÓXIMA VIAGEM COMEÇA AQUI</span>
+      <h1>Explore. Viaje. Viva!</h1>
+      <p>Descubra passeios e excursões, escolha sua data e solicite sua reserva com praticidade.</p>
+      <div style="margin-top:20px"><button class="yellow" onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth'})">Ver passeios</button></div>
+    </div>
+    <div class="hero-art" aria-hidden="true">✈️ 🌴</div>
+  </section>
+
+  <div class="section-head" id="catalog">
+    <div><h2>Encontre seu próximo destino</h2><div class="muted">Escolha um passeio para ver detalhes e datas disponíveis.</div></div>
+    <button class="outline" onclick="loadTrips()">↻ Atualizar</button>
+  </div>
+  <div id="catalogNotice" class="notice"></div>
+  <div id="tripGrid" class="trip-grid"><div class="empty">Carregando passeios...</div></div>
+
+  <section id="authPanel" class="panel hidden">
+    <h2 id="authTitle">Acesse sua conta</h2>
+    <p class="muted">Entre ou crie sua conta para solicitar uma reserva.</p>
+    <div class="auth-tabs">
+      <button id="loginTab" class="primary" onclick="setAuthMode('login')">Entrar</button>
+      <button id="signupTab" class="light" onclick="setAuthMode('signup')">Criar conta</button>
+    </div>
+    <div id="signupNameWrap" class="hidden">
+      <label>Nome completo</label><input id="signupName" autocomplete="name" placeholder="Seu nome completo">
+    </div>
+    <label>E-mail</label><input id="authEmail" type="email" autocomplete="email" placeholder="seuemail@exemplo.com">
+    <label>Senha</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Mínimo de 6 caracteres">
+    <div id="authNotice" class="notice"></div>
+    <button id="authSubmit" class="primary" style="width:100%;margin-top:15px" onclick="submitAuth()">Entrar</button>
+  </section>
+
+  <section id="myBookings" class="panel hidden" style="margin-top:25px">
+    <div class="section-head" style="margin:0 0 12px"><div><h2>Minhas solicitações</h2><div class="muted">Acompanhe os pedidos enviados.</div></div><button class="outline" onclick="loadMyBookings()">Atualizar</button></div>
+    <div id="myBookingsList" class="muted">Entre na sua conta para consultar.</div>
+  </section>
+</main>
+
+<div id="detailBackdrop" class="modal-backdrop" onclick="backdropClose(event)">
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal-top"><div><h2 id="detailTitle">Detalhes do passeio</h2><div id="detailSubtitle" class="muted"></div></div><button class="close" onclick="closeDetails()">Fechar</button></div>
+    <img id="detailImage" class="detail-image hidden" alt="">
+    <div id="detailDescription" class="detail-copy"></div>
+    <p id="detailInclusions" class="detail-copy"></p>
+    <div class="summary"><span>Valor por pessoa</span><strong id="detailPrice" class="price"></strong></div>
+
+    <h3>Solicitar reserva</h3>
+    <div id="bookingLoginHint" class="notice info hidden">Para continuar, entre ou crie sua conta. Depois volte a este passeio.</div>
+    <label>Data e horário da saída</label>
+    <select id="departureSelect"><option value="">Carregando datas...</option></select>
+    <label>Quantidade de passageiros</label>
+    <input id="quantity" type="number" min="1" max="20" value="1" onchange="renderPassengerFields()" oninput="renderPassengerFields()">
+    <div id="passengerFields"></div>
+    <div class="summary"><span>Total estimado</span><strong id="bookingTotal" class="price">R$ 0,00</strong></div>
+    <div id="bookingNotice" class="notice"></div>
+    <button id="requestButton" class="primary" style="width:100%" onclick="requestBooking()">Solicitar reserva</button>
+    <p class="muted" style="font-size:12px;margin-bottom:0">A solicitação ficará pendente de confirmação pela equipe da RN VIAGENS. Este formulário não realiza cobrança.</p>
+  </section>
+</div>
+
+<footer>© <span id="year"></span> RN VIAGENS · Sua próxima viagem começa aqui!</footer>
+
+<script>
+const SUPABASE_URL = "https://zyzvcyieiczunsznikup.supabase.co";
+const SUPABASE_KEY = "sb_publishable_EseY1W48Ks-xMiR5BC2vUg_FTx7jXnF";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let currentUser = null;
+let authMode = 'login';
+let selectedTrip = null;
+let tripsCache = [];
+
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function money(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
+function dateBR(v){if(!v)return 'Data não informada';const d=new Date(v+'T00:00:00');return Number.isNaN(d.getTime())?v:d.toLocaleDateString('pt-BR');}
+function showNotice(id,msg,type='info'){const el=document.getElementById(id);el.className='notice '+type;el.textContent=msg;}
+function hideNotice(id){const el=document.getElementById(id);el.className='notice';el.textContent='';}
+
+async function loadTrips(){
+  const grid=document.getElementById('tripGrid');grid.innerHTML='<div class="empty">Carregando passeios...</div>';
+  hideNotice('catalogNotice');
+  const {data,error}=await db.from('trips')
+    .select('id,title,destination,category,price,duration,departure_location,description,inclusions,cover_image,featured,active')
+    .eq('active',true).order('featured',{ascending:false}).order('created_at',{ascending:false});
+  if(error){grid.innerHTML='';showNotice('catalogNotice','Não foi possível carregar os passeios: '+error.message,'err');return;}
+  tripsCache=data||[];
+  if(!tripsCache.length){grid.innerHTML='<div class="empty">Ainda não há passeios disponíveis. Volte em breve!</div>';return;}
+  grid.innerHTML=tripsCache.map((t,i)=>`
+    <article class="trip-card">
+      ${t.cover_image?`<img src="${esc(t.cover_image)}" alt="${esc(t.title)}" loading="lazy">`:'<div class="no-photo">🧳</div>'}
+      <div class="trip-content">
+        <span class="category">${esc(t.category||'Passeio')}</span>
+        <h3>${esc(t.title)}</h3>
+        <p>📍 ${esc(t.destination||'Destino a confirmar')}${t.duration?' · '+esc(t.duration):''}</p>
+        <div class="trip-bottom"><div class="price">${money(t.price)}<small> / pessoa</small></div><button class="primary" onclick="openTrip(${i})">Ver passeio</button></div>
+      </div>
+    </article>`).join('');
+}
+
+function openTrip(index){
+  selectedTrip=tripsCache[index];if(!selectedTrip)return;
+  document.getElementById('detailTitle').textContent=selectedTrip.title;
+  document.getElementById('detailSubtitle').textContent=(selectedTrip.destination||'')+(selectedTrip.departure_location?' · Saída: '+selectedTrip.departure_location:'');
+  document.getElementById('detailDescription').textContent=selectedTrip.description||'Mais informações em breve.';
+  document.getElementById('detailInclusions').textContent=selectedTrip.inclusions?'Incluso: '+selectedTrip.inclusions:'';
+  document.getElementById('detailPrice').textContent=money(selectedTrip.price)+' / pessoa';
+  const img=document.getElementById('detailImage');
+  if(selectedTrip.cover_image){img.src=selectedTrip.cover_image;img.classList.remove('hidden');}else{img.removeAttribute('src');img.classList.add('hidden');}
+  document.getElementById('quantity').value=1;
+  document.getElementById('departureSelect').innerHTML='<option value="">Carregando datas disponíveis...</option>';
+  document.getElementById('passengerFields').innerHTML='';
+  document.getElementById('bookingTotal').textContent=money(selectedTrip.price);
+  hideNotice('bookingNotice');
+  document.getElementById('bookingLoginHint').classList.toggle('hidden',!!currentUser);
+  document.getElementById('requestButton').disabled=!currentUser;
+  document.getElementById('requestButton').textContent=currentUser?'Solicitar reserva':'Entre para solicitar reserva';
+  document.getElementById('detailBackdrop').classList.add('show');
+  loadTripDepartures(selectedTrip.id);
+  renderPassengerFields();
+}
+function closeDetails(){document.getElementById('detailBackdrop').classList.remove('show');}
+function backdropClose(e){if(e.target.id==='detailBackdrop')closeDetails();}
+
+async function loadTripDepartures(tripId){
+  const select=document.getElementById('departureSelect');
+  const today=new Date();const localToday=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const {data,error}=await db.from('departures')
+    .select('id,departure_date,departure_time,available_slots,status')
+    .eq('trip_id',tripId).eq('status','open').gt('available_slots',0)
+    .gte('departure_date',localToday).order('departure_date',{ascending:true});
+  if(error){select.innerHTML='<option value="">Erro ao carregar datas</option>';showNotice('bookingNotice','Erro ao consultar datas: '+error.message,'err');return;}
+  const options=(data||[]).filter(d=>Number(d.available_slots)>0);
+  if(!options.length){select.innerHTML='<option value="">Nenhuma data com vagas disponível</option>';showNotice('bookingNotice','Este passeio ainda não tem saídas futuras com vagas. Entre em contato com a equipe.','info');return;}
+  select.innerHTML='<option value="">Selecione a data da viagem</option>'+options.map(d=>`<option value="${esc(d.id)}" data-slots="${Number(d.available_slots)}">${dateBR(d.departure_date)} · ${esc((d.departure_time||'').slice(0,5))} · ${Number(d.available_slots)} vaga(s)</option>`).join('');
+  select.onchange=()=>{const opt=select.selectedOptions[0];const max=Number(opt?.dataset.slots||20);document.getElementById('quantity').max=Math.min(max,20);if(Number(document.getElementById('quantity').value)>max)document.getElementById('quantity').value=max;renderPassengerFields();};
+}
+
+function renderPassengerFields(){
+  if(!selectedTrip)return;
+  const qtyInput=document.getElementById('quantity');
+  let qty=Math.floor(Number(qtyInput.value)||1);qty=Math.max(1,Math.min(20,qty));qtyInput.value=qty;
+  const departure=document.getElementById('departureSelect');
+  const selected=departure.selectedOptions[0];const slots=Number(selected?.dataset.slots||20);
+  if(selected?.value && qty>slots){qty=slots;qtyInput.value=qty;}
+  document.getElementById('passengerFields').innerHTML=Array.from({length:qty},(_,i)=>`
+    <div class="passenger-card">
+      <h4>Passageiro ${i+1}</h4>
+      <label>Nome completo *</label><input class="p-name" data-index="${i}" autocomplete="name" placeholder="Nome completo" required>
+      <div class="form-grid">
+        <div><label>CPF ou documento</label><input class="p-document" data-index="${i}" placeholder="Documento"></div>
+        <div><label>Data de nascimento</label><input class="p-birth" data-index="${i}" type="date"></div>
+      </div>
+    </div>`).join('');
+  document.getElementById('bookingTotal').textContent=money(Number(selectedTrip.price)*qty);
+}
+
+function openAuth(){
+  document.getElementById('authPanel').classList.remove('hidden');
+  document.getElementById('authPanel').scrollIntoView({behavior:'smooth',block:'center'});
+  setAuthMode('login');
+}
+function setAuthMode(mode){
+  authMode=mode;
+  document.getElementById('authTitle').textContent=mode==='login'?'Acesse sua conta':'Crie sua conta';
+  document.getElementById('signupNameWrap').classList.toggle('hidden',mode!=='signup');
+  document.getElementById('loginTab').className=mode==='login'?'primary':'light';
+  document.getElementById('signupTab').className=mode==='signup'?'primary':'light';
+  document.getElementById('authSubmit').textContent=mode==='login'?'Entrar':'Criar conta';
+  document.getElementById('authPassword').autocomplete=mode==='login'?'current-password':'new-password';
+  hideNotice('authNotice');
+}
+async function submitAuth(){
+  const email=document.getElementById('authEmail').value.trim();
+  const password=document.getElementById('authPassword').value;
+  const name=document.getElementById('signupName').value.trim();
+  if(!email||!password){showNotice('authNotice','Informe seu e-mail e sua senha.','err');return;}
+  if(password.length<6){showNotice('authNotice','A senha deve ter pelo menos 6 caracteres.','err');return;}
+  const btn=document.getElementById('authSubmit');btn.disabled=true;btn.textContent='Aguarde...';
+  try{
+    if(authMode==='signup'){
+      if(!name){showNotice('authNotice','Informe seu nome completo.','err');return;}
+      const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:name}}});
+      if(error)throw error;
+      if(data.session){await setUser(data.user);showNotice('authNotice','Conta criada com sucesso!','ok');}
+      else{showNotice('authNotice','Conta criada. Verifique seu e-mail para confirmar o cadastro e depois entre.','info');setAuthMode('login');}
+    }else{
+      const {data,error}=await db.auth.signInWithPassword({email,password});
+      if(error)throw error;
+      await setUser(data.user);
+      showNotice('authNotice','Login realizado com sucesso!','ok');
+    }
+  }catch(e){showNotice('authNotice','Não foi possível acessar: '+e.message,'err');}
+  finally{btn.disabled=false;btn.textContent=authMode==='login'?'Entrar':'Criar conta';}
+}
+async function setUser(user){
+  currentUser=user;
+  document.getElementById('accountButton').classList.add('hidden');
+  document.getElementById('logoutButton').classList.remove('hidden');
+  document.getElementById('userLabel').textContent=user.email||'Cliente';
+  document.getElementById('authPanel').classList.add('hidden');
+  document.getElementById('myBookings').classList.remove('hidden');
+  document.getElementById('requestButton').disabled=false;
+  document.getElementById('requestButton').textContent='Solicitar reserva';
+  document.getElementById('bookingLoginHint').classList.add('hidden');
+  await loadMyBookings();
+}
+async function logout(){
+  await db.auth.signOut();currentUser=null;
+  document.getElementById('accountButton').classList.remove('hidden');
+  document.getElementById('logoutButton').classList.add('hidden');
+  document.getElementById('userLabel').textContent='';
+  document.getElementById('myBookings').classList.add('hidden');
+  document.getElementById('requestButton').disabled=true;
+  document.getElementById('requestButton').textContent='Entre para solicitar reserva';
+}
+async function requestBooking(){
+  if(!currentUser){openAuth();showNotice('bookingNotice','Entre ou crie sua conta antes de solicitar a reserva.','info');return;}
+  if(!selectedTrip)return;
+  const departureId=document.getElementById('departureSelect').value;
+  if(!departureId){showNotice('bookingNotice','Selecione uma data de saída disponível.','err');return;}
+  const qty=Math.floor(Number(document.getElementById('quantity').value));
+  if(!Number.isInteger(qty)||qty<1||qty>20){showNotice('bookingNotice','Informe uma quantidade entre 1 e 20 passageiros.','err');return;}
+  const names=[...document.querySelectorAll('.p-name')];
+  const docs=[...document.querySelectorAll('.p-document')];
+  const births=[...document.querySelectorAll('.p-birth')];
+  const passengers=names.map((el,i)=>({full_name:el.value.trim(),document_number:docs[i]?.value.trim()||null,birth_date:births[i]?.value||null}));
+  if(passengers.some(p=>!p.full_name)){showNotice('bookingNotice','Preencha o nome completo de todos os passageiros.','err');return;}
+  const btn=document.getElementById('requestButton');btn.disabled=true;btn.textContent='Enviando solicitação...';
+  try{
+    const {data,error}=await db.rpc('create_booking_with_passengers',{p_departure_id:departureId,p_quantity:qty,p_passengers:passengers});
+    if(error)throw error;
+    const bookingId=typeof data==='string'?data:(data?.booking_id||data?.id||JSON.stringify(data));
+    showNotice('bookingNotice','Solicitação enviada! Código da reserva: '+bookingId+'. A equipe da RN VIAGENS fará a análise e confirmação.','ok');
+    await loadTripDepartures(selectedTrip.id);
+    await loadMyBookings();
+  }catch(e){
+    showNotice('bookingNotice','Não foi possível enviar a reserva: '+e.message,'err');
+  }finally{btn.disabled=false;btn.textContent='Solicitar reserva';}
+}
+async function loadMyBookings(){
+  if(!currentUser)return;
+  const box=document.getElementById('myBookingsList');box.textContent='Carregando...';
+  const {data,error}=await db.from('bookings').select('id,departure_id,quantity,status,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false});
+  if(error){box.textContent='Não foi possível consultar suas solicitações: '+error.message;return;}
+  if(!data?.length){box.textContent='Você ainda não solicitou nenhuma reserva.';return;}
+  const depIds=[...new Set(data.map(x=>x.departure_id).filter(Boolean))];
+  const {data:deps,error:depError}=depIds.length?await db.from('departures').select('id,trip_id,departure_date,departure_time').in('id',depIds):{data:[],error:null};
+  if(depError){box.textContent='Erro ao consultar as datas: '+depError.message;return;}
+  const tripIds=[...new Set((deps||[]).map(x=>x.trip_id).filter(Boolean))];
+  const {data:trips,error:tripError}=tripIds.length?await db.from('trips').select('id,title').in('id',tripIds):{data:[],error:null};
+  if(tripError){box.textContent='Erro ao consultar passeios: '+tripError.message;return;}
+  const dm=Object.fromEntries((deps||[]).map(x=>[x.id,x]));const tm=Object.fromEntries((trips||[]).map(x=>[x.id,x.title]));
+  box.innerHTML=data.map(b=>{const d=dm[b.departure_id]||{};return `<div class="passenger-card"><strong>${esc(tm[d.trip_id]||'Passeio')}</strong><br><span class="muted">${dateBR(d.departure_date)} ${esc((d.departure_time||'').slice(0,5))} · ${b.quantity} passageiro(s)</span><br><span class="category">Status: ${esc(b.status||'Pendente')}</span><br><small>Código: ${esc(b.id)}</small></div>`;}).join('');
+}
+
+(async function init(){
+  document.getElementById('year').textContent=new Date().getFullYear();
+  await loadTrips();
+  const {data}=await db.auth.getSession();
+  if(data.session?.user)await setUser(data.session.user);
+  db.auth.onAuthStateChange(async(event,session)=>{
+    if(event==='SIGNED_IN'&&session?.user&&!currentUser)await setUser(session.user);
+    if(event==='SIGNED_OUT'&&currentUser){currentUser=null;document.getElementById('accountButton').classList.remove('hidden');document.getElementById('logoutButton').classList.add('hidden');document.getElementById('userLabel').textContent='';document.getElementById('myBookings').classList.add('hidden');}
+  });
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(err => console.warn("Service Worker:", err)));
+}
+</script>
+</body>
+</html>
